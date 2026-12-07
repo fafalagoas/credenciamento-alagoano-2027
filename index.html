@@ -81,7 +81,7 @@ sb.from('clubes').select('slug,nome').order('nome').then(({data})=>{clubs=data||
 const clubName=()=>clubs.find(c=>c.slug===$('clube').value)?.nome||'';
 async function loadUsage(){
   const slug=$('clube').value;$('quota').hidden=!slug;
-  $('bCrest').style.backgroundImage=slug?`url(escudo-${slug}.png)`:'none';
+  $('bCrest').style.backgroundImage=slug?`url(${slug==='faf'?'faf.png':'escudo-'+slug+'.png'})`:'none';
   if(!slug)return quota();
   const {data,error}=await sb.rpc('uso_clube',{p_clube:slug});
   if(!error&&data?.[0])usage=data[0];quota();
