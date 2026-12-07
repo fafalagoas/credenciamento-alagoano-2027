@@ -15,6 +15,11 @@
   <p class="lede">Credenciados enviados pelos clubes e pedidos de vagas extras, em tempo real.</p>
 </div></header>
 <main class="band"><div class="wrap">
+  <form id="setpw" class="panel" style="max-width:420px" hidden>
+    <h2>Defina sua senha</h2><p class="hint">Primeiro acesso ou troca de senha.</p>
+    <label for="np">Nova senha (mínimo 8 caracteres)</label><input type="password" id="np" autocomplete="new-password" minlength="8" required>
+    <div class="actions"><button class="btn">Salvar senha</button><span id="pmsg" class="msg" role="status"></span></div>
+  </form>
   <form id="login" class="panel" style="max-width:420px">
     <h2>Entrar</h2><p class="hint">Use o e-mail da equipe FAF cadastrado no Supabase.</p>
     <label for="em">E-mail</label><input type="email" id="em" autocomplete="username" required>
@@ -76,7 +81,12 @@ $('login').onsubmit=async e=>{e.preventDefault();$('lmsg').textContent='Entrando
   $('lmsg').textContent=error?'E-mail ou senha incorretos.':'';$('lmsg').className='msg'+(error?' err':'')};
 $('out').onclick=()=>sb.auth.signOut();
 let live=null;
-sb.auth.onAuthStateChange((_ev,s)=>{const on=!!s;$('login').hidden=on;$('app').hidden=!on;
+// convite/recuperação chegam com type=invite|recovery no link: pede senha antes de abrir o painel
+const needPw=/type=(invite|recovery)/.test(location.hash);
+$('setpw').onsubmit=async e=>{e.preventDefault();const p=$('np').value;if(p.length<8){$('pmsg').textContent='Use pelo menos 8 caracteres.';return}
+  const {error}=await sb.auth.updateUser({password:p});if(error){$('pmsg').textContent='Não foi possível salvar: '+error.message;return}
+  history.replaceState(null,'',location.pathname);$('setpw').hidden=true;$('app').hidden=false;if(!live)load()};
+sb.auth.onAuthStateChange((_ev,s)=>{if(s&&needPw&&location.hash){$('login').hidden=true;$('setpw').hidden=false;$('app').hidden=true;return}const on=!!s;$('login').hidden=on;$('app').hidden=!on;
   if(on&&!live){load();live=sb.channel('faf').on('postgres_changes',{event:'*',schema:'public',table:'credenciados'},load).on('postgres_changes',{event:'*',schema:'public',table:'pedidos_extra'},load).subscribe()}
   if(!on&&live){sb.removeChannel(live);live=null}});
 }
