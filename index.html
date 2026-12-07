@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Credenciamento Alagoano 2027 · FAF</title>
+<meta name="description" content="Solicitação de credenciais dos clubes para o Campeonato Alagoano 2027 — Federação Alagoana de Futebol.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="brand"><img src="faf.png" alt="Federação Alagoana de Futebol"><img src="alagoano-2027-branco.png" alt="Alagoano 2027"></div>
+  <h1>Credenciamento <b>Alagoano 2027</b></h1>
+  <p class="lede">Clubes: enviem nome, função e foto de cada pessoa da delegação. A FAF confere os dados e imprime as credenciais.</p>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+  <form id="form" class="panel" novalidate>
+    <h2>Dados do clube</h2>
+    <p class="hint">Cada clube tem 10 credenciais livres. Acima disso, use "Solicitar mais vagas".</p>
+    <div class="f2">
+      <div><label for="clube">Clube</label><select id="clube" required style="width:100%;padding:10px"><option value="">Escolha o clube</option></select></div>
+      <div><label for="resp">Responsável pelo envio</label><input type="text" id="resp" maxlength="80"></div>
+      <div><label for="contato">Telefone ou e-mail</label><input type="text" id="contato" maxlength="120" placeholder="(82) 99999-0000"></div>
+    </div>
+    <div class="quota" id="quota" hidden><div class="bar"><i id="qbar"></i></div><span id="qtxt"></span></div>
+    <input class="hp" type="text" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <h2 style="margin-top:28px">Credenciados</h2>
+    <p class="hint">Foto de rosto, fundo neutro, como uma 3x4.</p>
+    <div id="people"></div>
+    <div class="actions"><button type="button" class="btn alt" id="add">+ Adicionar pessoa</button><button type="button" class="btn alt" id="more" hidden>Solicitar mais vagas</button></div>
+    <div class="panel extra" id="extra" hidden>
+      <h2>Solicitar mais vagas</h2>
+      <p class="hint">A FAF analisa o pedido. Se aprovado, as vagas liberam sozinhas neste formulário.</p>
+      <div class="f2"><div><label for="xq">Quantas a mais</label><input type="text" id="xq" inputmode="numeric" value="5"></div>
+      <div style="grid-column:span 2"><label for="xm">Motivo</label><input type="text" id="xm" maxlength="500" placeholder="Ex.: comissão técnica do sub-20 também acompanha"></div></div>
+      <div class="actions"><button type="button" class="btn" id="xsend">Enviar pedido</button><span id="xmsg" class="msg" role="status"></span></div>
+    </div>
+    <div class="actions"><button type="submit" class="btn" id="send">Enviar credenciados</button><span id="msg" class="msg" role="status"></span></div>
+  </form>
+  <aside>
+    <div class="badge" aria-label="Prévia da credencial">
+      <div class="bt"><img src="faf.png" alt=""><img src="alagoano-2027-branco.png" alt=""></div>
+      <div class="bm">
+        <div class="bh"><div class="bph" id="bPh"></div><div style="flex:1;display:flex;flex-direction:column"><div class="tg"><div class="crest" id="bCrest"></div><span class="bcat" id="bC">CLUBE</span></div><div class="bn" id="bN">Nome</div><div class="bf" id="bF">Função</div></div></div>
+        <div class="bz"><i class="on">1</i><i class="on">2</i><i class="on">3</i><i class="on">4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></div>
+      </div>
+      <div class="bb">VÁLIDA PARA O ALAGOANO 2027</div>
+    </div>
+    <p class="cap">Prévia da primeira pessoa da lista. A credencial impressa segue o modelo oficial da FAF.</p>
+  </aside>
+</div></main>
+<footer class="band"><div class="wrap">Federação Alagoana de Futebol · futeboldealagoas.net · Dúvidas: (82) 3026-0015</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="shrink.js"></script>
+<script>
+{
+const C=window.FAF_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const people=[];let usage={usados:0,limite:10};
+
+function addPerson(){people.push({nome:'',funcao:'',file:null,url:''});draw()}
+function draw(){
+  $('people').innerHTML=people.map((p,i)=>`<div class="person"><div class="thumb" style="background-image:${p.url?`url(${p.url})`:'none'}"></div>
+  <div><label for="n${i}">Nome</label><input type="text" id="n${i}" maxlength="80" data-k="nome" data-i="${i}" value="${esc(p.nome)}"></div>
+  <div class="fn"><label for="f${i}">Função</label><input type="text" id="f${i}" maxlength="80" data-k="funcao" data-i="${i}" value="${esc(p.funcao)}" placeholder="Ex.: Assessor de imprensa"></div>
+  <div style="display:flex;gap:4px;align-items:center"><span class="pick">Foto<input type="file" accept="image/*" data-foto="${i}"></span>${people.length>1?`<button type="button" class="x" data-del="${i}" aria-label="Remover pessoa">×</button>`:''}</div></div>`).join('');
+  preview();
+}
+$('people').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){people[+t.dataset.i][t.dataset.k]=t.value;preview()}});
+$('people').addEventListener('change',e=>{const t=e.target;if(t.dataset.foto!=null&&t.files[0]){const p=people[+t.dataset.foto];p.file=t.files[0];p.url=URL.createObjectURL(p.file);draw()}});
+$('people').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){people.splice(+d,1);draw()}});
+$('add').onclick=addPerson;
+let clubs=[];
+sb.from('clubes').select('slug,nome').order('nome').then(({data})=>{clubs=data||[];$('clube').insertAdjacentHTML('beforeend',clubs.map(c=>`<option value="${esc(c.slug)}">${esc(c.nome)}</option>`).join(''))});
+const clubName=()=>clubs.find(c=>c.slug===$('clube').value)?.nome||'';
+async function loadUsage(){
+  const slug=$('clube').value;$('quota').hidden=!slug;
+  $('bCrest').style.backgroundImage=slug?`url(escudo-${slug}.png)`:'none';
+  if(!slug)return quota();
+  const {data,error}=await sb.rpc('uso_clube',{p_clube:slug});
+  if(!error&&data?.[0])usage=data[0];quota();
+}
+function quota(){
+  const livres=Math.max(0,usage.limite-usage.usados),pend=people.filter(p=>p.nome.trim()).length;
+  $('qbar').style.width=Math.min(100,(usage.usados+pend)/Math.max(1,usage.limite)*100)+'%';
+  $('qtxt').textContent=`${usage.usados} de ${usage.limite} usadas · ${livres} livre${livres===1?'':'s'}`;
+  const full=usage.usados+people.length>=usage.limite;
+  $('add').hidden=full&&!!$('clube').value;$('more').hidden=!($('clube').value&&(full||livres<=2));
+}
+$('clube').onchange=()=>{loadUsage();preview()};
+$('more').onclick=()=>{$('extra').hidden=false;$('xq').focus()};
+$('xsend').onclick=async()=>{
+  const q=parseInt($('xq').value,10),m=$('xmsg');
+  if(!$('clube').value){m.textContent='Escolha o clube.';m.className='msg err';return}
+  if(!(q>=1&&q<=50)){m.textContent='Informe de 1 a 50 vagas.';m.className='msg err';return}
+  $('xsend').disabled=true;
+  const {error}=await sb.from('pedidos_extra').insert({clube:$('clube').value,quantidade:q,motivo:$('xm').value.trim(),responsavel:$('resp').value.trim(),contato:$('contato').value.trim()});
+  $('xsend').disabled=false;
+  if(error){m.textContent='Não foi possível enviar o pedido. Tente de novo.';m.className='msg err'}
+  else{m.textContent=`Pedido de ${q} vaga(s) enviado. A FAF vai responder pelo contato informado.`;m.className='msg'}
+};
+function preview(){quota();const p=people[0]||{};$('bC').textContent=(clubName()||'Clube').toUpperCase();$('bN').textContent=p.nome||'Nome';$('bF').textContent=p.funcao||'Função';$('bPh').style.backgroundImage=p.url?`url(${p.url})`:'none'}
+function say(t,err){$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')}
+
+async function up(blob,dir){
+  const path=`${dir}/${crypto.randomUUID()}.jpg`;
+  const {error}=await sb.storage.from(C.BUCKET).upload(path,blob,{contentType:'image/jpeg'});
+  if(error)throw error;return path;
+}
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  if($('site').value)return; // robô
+  const clube=$('clube').value;
+  if(!clube)return say('Escolha o clube.',1);
+  const list=people.filter(p=>p.nome.trim());
+  if(!list.length)return say('Adicione pelo menos uma pessoa com nome.',1);
+  if(usage.usados+list.length>usage.limite)return say(`Vocês têm ${Math.max(0,usage.limite-usage.usados)} vaga(s) livre(s). Remova pessoas ou solicite mais vagas.`,1);
+  const bad=list.find(p=>!p.funcao.trim()||!p.file);if(bad)return say(`Falta ${!bad.funcao.trim()?'a função':'a foto'} de ${bad.nome}.`,1);
+  $('send').disabled=true;
+  try{
+    for(let i=0;i<list.length;i++){const p=list[i];say(`Enviando ${i+1} de ${list.length}…`);
+      const foto_path=await up(await shrink(p.file),'fotos');
+      const {error}=await sb.from('credenciados').insert({clube,responsavel:$('resp').value.trim(),contato:$('contato').value.trim(),nome:p.nome.trim(),funcao:p.funcao.trim(),foto_path});
+      usage.usados++;
+      if(error)throw new Error(String(error.message).startsWith('LIMITE')?error.message.replace('LIMITE: ',''):error.message);}
+    people.length=0;addPerson();loadUsage();say(`Pronto: ${list.length} credenciado(s) enviado(s). A FAF vai conferir e aprovar.`);
+  }catch(err){loadUsage();say('Não foi possível enviar: '+(err?.message||'erro')+'. Tente de novo.',1)}
+  $('send').disabled=false;
+};
+addPerson();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel FAF · Credenciamento</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="brand"><img src="faf.png" alt="FAF"><img src="alagoano-2027-branco.png" alt="Alagoano 2027"></div>
+  <h1>Painel <b>FAF</b></h1>
+  <p class="lede">Credenciados enviados pelos clubes e pedidos de vagas extras, em tempo real.</p>
+</div></header>
+<main class="band"><div class="wrap">
+  <form id="login" class="panel" style="max-width:420px">
+    <h2>Entrar</h2><p class="hint">Use o e-mail da equipe FAF cadastrado no Supabase.</p>
+    <label for="em">E-mail</label><input type="email" id="em" autocomplete="username" required>
+    <label for="pw" style="margin-top:10px">Senha</label><input type="password" id="pw" autocomplete="current-password" required>
+    <div class="actions"><button class="btn">Entrar</button><span id="lmsg" class="msg" role="status"></span></div>
+  </form>
+  <section id="app" hidden>
+    <div class="stats" id="stats"></div>
+    <h2>Pedidos de vagas extras</h2>
+    <div class="panel scroll" style="margin:8px 0 28px"><table><thead><tr><th>Clube</th><th>Vagas</th><th>Motivo</th><th>Contato</th><th>Data</th><th>Status</th></tr></thead><tbody id="ped"></tbody></table></div>
+    <div class="actions" style="margin:0 0 8px"><h2 style="margin:0;flex:1">Credenciados</h2>
+      <select id="fc"><option value="">Todos os clubes</option></select>
+      <button class="btn alt" id="csv">Baixar CSV</button><button class="btn alt" id="out">Sair</button></div>
+    <div class="panel scroll"><table><thead><tr><th>Escudo</th><th>Clube</th><th>Foto</th><th>Nome</th><th>Função</th><th>Enviado</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const C=window.FAF_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dt=s=>(s||'').slice(0,10).split('-').reverse().join('/');
+const ST=['pendente','aprovado','recusado'];
+let clubs={},rows=[],peds=[],urls={};
+const sel=(t,id,v)=>`<select data-t="${t}" data-id="${esc(id)}">${ST.map(s=>`<option${s===v?' selected':''}>${s}</option>`).join('')}</select>`;
+
+async function signed(paths){
+  const need=paths.filter(p=>p&&!urls[p]);if(!need.length)return;
+  const {data}=await sb.storage.from(C.BUCKET).createSignedUrls(need,3600);
+  (data||[]).forEach(d=>{if(d.signedUrl)urls[d.path]=d.signedUrl});
+}
+async function load(){
+  const [c,r,p]=await Promise.all([sb.from('clubes').select('*').order('nome'),sb.from('credenciados').select('*').order('created_at',{ascending:false}),sb.from('pedidos_extra').select('*').order('created_at',{ascending:false})]);
+  clubs=Object.fromEntries((c.data||[]).map(x=>[x.slug,x]));rows=r.data||[];peds=p.data||[];
+  if($('fc').options.length===1)$('fc').insertAdjacentHTML('beforeend',Object.values(clubs).map(x=>`<option value="${esc(x.slug)}">${esc(x.nome)}</option>`).join(''));
+  await signed(rows.map(x=>x.foto_path));render();
+}
+function render(){
+  const ok=r=>r.status!=='recusado';
+  $('stats').innerHTML=[['Credenciados',rows.length],['Pendentes',rows.filter(r=>r.status==='pendente').length],['Aprovados',rows.filter(r=>r.status==='aprovado').length],['Pedidos extras abertos',peds.filter(p=>p.status==='pendente').length]].map(([l,v])=>`<div><b>${v}</b>${l}</div>`).join('')
+    +Object.values(clubs).map(c=>`<div><b style="font-size:18px">${rows.filter(r=>r.clube===c.slug&&ok(r)).length}/${c.limite}</b>${esc(c.nome)}</div>`).join('');
+  $('ped').innerHTML=peds.length?peds.map(p=>`<tr><td>${esc(clubs[p.clube]?.nome||p.clube)}</td><td>${p.quantidade}</td><td>${esc(p.motivo)}</td><td>${esc(p.responsavel)}<br><small>${esc(p.contato)}</small></td><td>${dt(p.created_at)}</td><td>${sel('pedidos_extra',p.id,p.status)}</td></tr>`).join(''):'<tr><td colspan="6">Nenhum pedido.</td></tr>';
+  const f=$('fc').value,list=rows.filter(r=>!f||r.clube===f);
+  $('rows').innerHTML=list.length?list.map(r=>`<tr><td><img class="cr" src="escudo-${esc(r.clube)}.png" alt=""></td><td>${esc(clubs[r.clube]?.nome||r.clube)}</td><td>${urls[r.foto_path]?`<a href="${esc(urls[r.foto_path])}" target="_blank" rel="noopener"><img src="${esc(urls[r.foto_path])}" alt=""></a>`:''}</td><td>${esc(r.nome)}</td><td>${esc(r.funcao)}</td><td>${dt(r.created_at)}</td><td>${sel('credenciados',r.id,r.status)}</td></tr>`).join(''):'<tr><td colspan="7">Nenhum credenciado.</td></tr>';
+}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset.t)return;
+  const {error}=await sb.from(t.dataset.t).update({status:t.value}).eq('id',t.dataset.id);
+  if(error)alert('Não foi possível salvar: '+error.message);load();});
+$('fc').onchange=render;
+$('csv').onclick=()=>{
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,f=$('fc').value;
+  const txt='﻿clube;nome;funcao;status;responsavel;contato;enviado;foto\n'+rows.filter(r=>!f||r.clube===f).map(r=>[clubs[r.clube]?.nome,r.nome,r.funcao,r.status,r.responsavel,r.contato,dt(r.created_at),r.foto_path].map(q).join(';')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download='credenciados-alagoano-2027.csv';a.click();
+};
+$('login').onsubmit=async e=>{e.preventDefault();$('lmsg').textContent='Entrando…';
+  const {error}=await sb.auth.signInWithPassword({email:$('em').value,password:$('pw').value});
+  $('lmsg').textContent=error?'E-mail ou senha incorretos.':'';$('lmsg').className='msg'+(error?' err':'')};
+$('out').onclick=()=>sb.auth.signOut();
+let live=null;
+sb.auth.onAuthStateChange((_ev,s)=>{const on=!!s;$('login').hidden=on;$('app').hidden=!on;
+  if(on&&!live){load();live=sb.channel('faf').on('postgres_changes',{event:'*',schema:'public',table:'credenciados'},load).on('postgres_changes',{event:'*',schema:'public',table:'pedidos_extra'},load).subscribe()}
+  if(!on&&live){sb.removeChannel(live);live=null}});
+}
+</script>
+</body>
+</html>
