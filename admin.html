@@ -65,7 +65,7 @@ function render(){
     +Object.values(clubs).map(c=>`<div><b style="font-size:18px">${rows.filter(r=>r.clube===c.slug&&ok(r)).length}/${c.limite}</b>${esc(c.nome)}</div>`).join('');
   $('ped').innerHTML=peds.length?peds.map(p=>`<tr><td>${esc(clubs[p.clube]?.nome||p.clube)}</td><td>${p.quantidade}</td><td>${esc(p.motivo)}</td><td>${esc(p.responsavel)}<br><small>${esc(p.contato)}</small></td><td>${dt(p.created_at)}</td><td>${sel('pedidos_extra',p.id,p.status)}</td></tr>`).join(''):'<tr><td colspan="6">Nenhum pedido.</td></tr>';
   const f=$('fc').value,list=rows.filter(r=>!f||r.clube===f);
-  $('rows').innerHTML=list.length?list.map(r=>`<tr><td><img class="cr" src="escudo-${esc(r.clube)}.png" alt=""></td><td>${esc(clubs[r.clube]?.nome||r.clube)}</td><td>${urls[r.foto_path]?`<a href="${esc(urls[r.foto_path])}" target="_blank" rel="noopener"><img src="${esc(urls[r.foto_path])}" alt=""></a>`:''}</td><td>${esc(r.nome)}</td><td>${esc(r.funcao)}</td><td>${dt(r.created_at)}</td><td>${sel('credenciados',r.id,r.status)}</td></tr>`).join(''):'<tr><td colspan="7">Nenhum credenciado.</td></tr>';
+  $('rows').innerHTML=list.length?list.map(r=>`<tr><td><img class="cr" src="${r.clube==='faf'?'faf.png':'escudo-'+esc(r.clube)+'.png'}" alt=""></td><td>${esc(clubs[r.clube]?.nome||r.clube)}</td><td>${urls[r.foto_path]?`<a href="${esc(urls[r.foto_path])}" target="_blank" rel="noopener"><img src="${esc(urls[r.foto_path])}" alt=""></a>`:''}</td><td>${esc(r.nome)}</td><td>${esc(r.funcao)}</td><td>${dt(r.created_at)}</td><td>${sel('credenciados',r.id,r.status)}</td></tr>`).join(''):'<tr><td colspan="7">Nenhum credenciado.</td></tr>';
 }
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset.t)return;
   const {error}=await sb.from(t.dataset.t).update({status:t.value}).eq('id',t.dataset.id);
@@ -91,5 +91,24 @@ sb.auth.onAuthStateChange((_ev,s)=>{if(s&&needPw&&location.hash){$('login').hidd
   if(!on&&live){sb.removeChannel(live);live=null}});
 }
 </script>
+<div id="cropM" hidden style="position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:99"><div class="panel" style="background:#fff;padding:18px;text-align:center"><h2 style="margin:0 0 8px">Trocar / recortar foto</h2><canvas id="cropC" width="300" height="400" style="touch-action:none;cursor:grab;border-radius:8px;background:#eee"></canvas><br><input type="range" id="cropZ" min="1" max="4" step="0.01" value="1" style="width:300px"><div class="actions" style="justify-content:center"><label class="btn alt">Outra foto<input type="file" id="cropF" accept="image/*" hidden></label><button class="btn" id="cropS">Salvar</button><button class="btn alt" id="cropX">Cancelar</button></div><small>Arraste para posicionar, use a barra para o zoom.</small></div></div>
+<script>
+{const C=window.FAF_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY),$=i=>document.getElementById(i),cv=$('cropC'),g=cv.getContext('2d');let img,id,cl,z=1,ox=0,oy=0,drag;
+const base=()=>Math.max(300/img.width,400/img.height);
+function draw(){if(!img)return;const s=base()*z,w=img.width*s,h=img.height*s;ox=Math.min(0,Math.max(300-w,ox));oy=Math.min(0,Math.max(400-h,oy));g.clearRect(0,0,300,400);g.drawImage(img,ox,oy,w,h)}
+function setImg(src){const i=new Image;i.crossOrigin='anonymous';i.onload=()=>{img=i;z=1;$('cropZ').value=1;const s=base();ox=(300-i.width*s)/2;oy=(400-i.height*s)/2;draw()};i.src=src}
+document.addEventListener('click',async e=>{const td=e.target.closest('#rows td:nth-child(3)');if(!td)return;e.preventDefault();const s=td.parentElement.querySelector('select[data-id]');if(!s)return;id=s.dataset.id;
+ const {data}=await sb.from('credenciados').select('clube,foto_path').eq('id',id).single();if(!data)return;cl=data.clube;img=null;g.clearRect(0,0,300,400);$('cropM').hidden=false;
+ if(data.foto_path){const {data:u}=await sb.storage.from(C.BUCKET).createSignedUrl(data.foto_path,600);if(u)setImg(u.signedUrl)}});
+$('cropF').onchange=e=>{const f=e.target.files[0];if(f)setImg(URL.createObjectURL(f));e.target.value=''};
+$('cropZ').oninput=e=>{if(!img)return;const s0=base()*z;z=+e.target.value;const s1=base()*z,cx=150,cy=200;ox=cx-(cx-ox)*s1/s0;oy=cy-(cy-oy)*s1/s0;draw()};
+cv.onpointerdown=e=>{drag=[e.clientX-ox,e.clientY-oy];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(drag){ox=e.clientX-drag[0];oy=e.clientY-drag[1];draw()}};cv.onpointerup=()=>drag=null;
+$('cropX').onclick=()=>$('cropM').hidden=true;
+$('cropS').onclick=async()=>{if(!img)return;const o=document.createElement('canvas');o.width=900;o.height=1200;const s=base()*z*3;o.getContext('2d').drawImage(img,ox*3,oy*3,img.width*s,img.height*s);
+ const b=await new Promise(r=>o.toBlob(r,'image/jpeg',.9)),p=`${cl}/${crypto.randomUUID()}.jpg`;$('cropS').textContent='Salvando…';
+ let {error}=await sb.storage.from(C.BUCKET).upload(p,b,{contentType:'image/jpeg'});if(!error)({error}=await sb.from('credenciados').update({foto_path:p}).eq('id',id));
+ $('cropS').textContent='Salvar';if(error)return alert('Não foi possível salvar: '+error.message);$('cropM').hidden=true;location.reload()};}
+</script>
+<style>#cropM[hidden]{display:none!important}#rows td:nth-child(3){cursor:pointer;min-width:48px}#rows td:nth-child(3):empty::after{content:'+ foto';color:#888;font-size:12px}</style>
 </body>
 </html>
