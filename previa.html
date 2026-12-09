@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Gerar credenciais · FAF</title>
+<style>
+@font-face{font-family:P;font-weight:900;src:url(p-blk.woff)}@font-face{font-family:P;font-weight:400;src:url(p-rg.woff)}
+@page{size:60mm 80mm;margin:0}*{box-sizing:border-box}
+body{margin:0;font-family:P,sans-serif;color:#031b26;background:#777}
+.bar{position:sticky;top:0;background:#031b26;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;font-family:system-ui,sans-serif;z-index:2;flex-wrap:wrap}
+.bar select,.bar button,.bar label{font:inherit;font-size:14px}.bar select,.bar button{padding:6px 12px;border-radius:6px;border:0}.bar button{background:#00ff88;font-weight:700;cursor:pointer}
+#list{display:flex;flex-wrap:wrap;gap:6mm;padding:8mm;justify-content:center}
+.c{width:60mm;height:80mm;position:relative;overflow:hidden;display:flex;flex-direction:column;background:var(--c);box-shadow:0 2px 8px #0006}
+.top{background:#031b26;height:15mm;display:flex;align-items:center;justify-content:space-between;padding:0 3mm}
+.top img{height:9mm;margin-top:2mm}.top .al{height:8mm}
+.mid{padding:2.2mm 3mm 0;flex:1;display:flex;flex-direction:column;position:relative}
+.bg{position:absolute;right:-6mm;bottom:-3mm;width:48mm;opacity:.10}
+.hd{display:flex;gap:2.2mm;position:relative}.ph{width:18mm;height:22mm;flex:none;border-radius:1.2mm;overflow:hidden;border:.5mm solid #031b26;background:#d9dee2}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.who{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.tg{display:flex;align-items:center;gap:1.2mm}.esc{height:7mm;width:7mm;object-fit:contain}
+.cat{font-weight:900;font-size:6pt;letter-spacing:.14em;background:#031b26;color:var(--c);padding:.6mm 2mm;border-radius:.8mm;text-transform:uppercase}
+.nm{font-weight:900;font-size:11pt;line-height:1;margin-top:1.6mm;text-transform:uppercase;overflow-wrap:anywhere}
+.vc{font-size:6.3pt;line-height:1.15;margin-top:.8mm;text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;gap:2.5mm;margin-top:2.4mm;align-items:flex-end;position:relative}
+.z{display:grid;grid-template-columns:repeat(3,7mm);gap:.9mm}.z div{height:7mm;border-radius:1mm;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13pt}
+.on{background:#031b26;color:var(--c)}.off{border:.35mm solid #031b2633;color:#031b2633}
+.q{flex:1;text-align:center}.q svg{width:20mm;height:20mm;display:block;margin:0 auto}.code{font-size:5.5pt;letter-spacing:.08em;margin-top:.8mm}
+.ft{background:#031b26;color:var(--c);font-weight:900;font-size:6.2pt;letter-spacing:.12em;text-align:center;padding:1.6mm 0;text-transform:uppercase}
+.bk .top{height:4mm}.bk .mid{padding-top:1.6mm}
+.t{font-size:3.35pt;line-height:1.22;text-align:justify}
+.lg{display:grid;grid-template-columns:repeat(3,max-content);justify-content:space-between;gap:.8mm 1mm;margin-top:1.4mm;font-size:3.5pt;white-space:nowrap;font-weight:900}
+.lg div{display:flex;align-items:center}.lg span{display:inline-block;width:3mm;height:3mm;line-height:3mm;text-align:center;background:#031b26;color:var(--c);border-radius:.5mm;margin-right:.8mm;font-size:4.5pt}
+.logos{display:flex;justify-content:space-around;align-items:center;margin-top:auto;padding:1mm 0}.logos img{height:6.5mm}
+@media print{body{background:none}.bar{display:none}#list{display:block;padding:0}.c{box-shadow:none;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body>
+<div class="bar"><b>Gerar credenciais · 60 × 80 mm</b>
+<select id="fc"><option value="">Todos os clubes</option></select>
+<select id="fs"><option value="aprovado">Aprovados</option><option value="pendente">Pendentes (prévia)</option></select>
+<label><input type="checkbox" id="fv" checked> Com verso</label>
+<button onclick="print()">Imprimir / salvar PDF</button><span id="msg">Carregando…</span>
+<small style="width:100%;opacity:.7">Na impressão: tamanho real / escala 100%, margens "Nenhuma", com gráficos de fundo.</small></div>
+<div id="list"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="config.js"></script>
+<script>
+{const C=window.FAF_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY),$=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TERMOS="Esta Credencial dá direito individual e intransferível de acesso a uma ou mais zonas em um local das Competições por um período específico, de acordo com a função a ser exercida pelo portador. A Credencial não confere o direito a um assento de espectador. Acesso a um Local será concedido apenas mediante a apresentação de uma Credencial válida e, se solicitado pela equipe de segurança envolvida na verificação de segurança, uma carteira de identidade nacional brasileira ou um passaporte válido. Para permanecer no local, o Credenciado deverá cumprir todas as disposições de segurança previstas nos termos e condições de credenciamento, bem como quaisquer regulamentos de segurança aplicáveis no local. Todas as pessoas presentes em um local são estritamente proibidas de usar, possuir ou portar materiais e objetos promocionais ou comerciais, políticos, religiosos, ou racistas, oferecer para venda, vender ou possuir com a intenção de vender bens como bebidas, comidas, souvenires, roupas, itens promocionais e/ou comerciais, salvo se previamente aprovado por escrito pela FAF. Tais objetos poderão ser temporariamente removidos ou confiscados pelos atendentes e/ou quaisquer outras pessoas devidamente autorizadas. Todas as credenciais permanecem sendo de propriedade da FAF. Em caso de violação destes Termos e Condições de Credenciamento, credenciais serão devolvidas imediatamente à FAF (ou à pessoa devidamente autorizada) mediante solicitação e posterior aprovação da FAF. CREDENCIADOS NÃO PODEM VENDER OU DE OUTRA FORMA TRANSFERIR SEU CREDENCIAMENTO OU UTILIZAR SEU CREDENCIAMENTO EM CONJUNTO COM TERCEIROS. CREDENCIAIS NÃO PODEM SER USADAS PARA NENHUM TIPO DE FIM COMERCIAL. Todos os Credenciados devem, durante todo o tempo em que permanecerem no local, comportar-se de maneira que não ofenda, coloque em risco a segurança ou desnecessariamente incomode ou assedie outros visitantes do estádio e/ou Credenciados, ficar de pé nos assentos nas áreas de espectadores ou obstruir a visão de outros espectadores de forma não razoável; Qualquer Credenciado cujas ações sejam inconsistentes com estes Termos e Condições de Credenciamento, ou cuja Credencial não tenha sido obtida de acordo com estes Termos e Condições de Credenciamento, terá o acesso ao Local/Zona negado ou será expulsa do Local/Zona que tiver acessado para a respectiva Partida e/ou quaisquer outras Partidas, e a Credencial será confiscada. Se a FAF tiver motivos razoáveis para acreditar que um Credenciado não cumpriu com estes Termos e Condições de Credenciamento, a Credencial de tal Credenciado será confiscada e considerada inválida, não sendo possível solicitar outro Credenciamento uma vez que o Credenciamento tenha sido retirado.",ZONES=['CAMPO','ÁREA DE COMPETIÇÃO','CIRCULAÇÃO','ÁREA OPERACIONAL','ÁREA VIP / CADEIRAS','IMPRENSA','CENTRO DE MÍDIA','ZONA MISTA','TRIBUNA DE HONRA'];
+let clubs={},rows=[],urls={},codes={};
+const qr=t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:0}).replace(/fill="black"|fill="#000000"/g,'fill="#031b26"')};
+const look=r=>r.clube==='faf'?{cor:'#00ff88',zs:9}:{cor:'#ffd21f',zs:4};
+function front(r){const {cor,zs}=look(r),faf=r.clube==='faf',code=codes[r.id];
+ const z=[...Array(9)].map((_,i)=>`<div class="${i<zs?'on':'off'}">${i+1}</div>`).join('');
+ return `<div class="c" style="--c:${cor}"><div class="top"><img src="faf.png"><img class="al" src="alagoano-2027-branco.png"></div>
+ <div class="mid"><div class="hd"><div class="ph">${urls[r.foto_path]?`<img src="${esc(urls[r.foto_path])}">`:''}</div><div class="who"><div class="tg">${faf?'':`<img class="esc" src="escudo-${esc(r.clube)}.png">`}<span class="cat">${esc(clubs[r.clube]?.nome||r.clube)}</span></div><div class="nm">${esc(r.nome)}</div><div class="vc">${esc(r.funcao)}</div></div></div>
+ <div class="row"><div class="z">${z}</div><div class="q">${qr(code)}<div class="code">${code}</div></div></div></div>
+ <div class="ft">Válida para o Alagoano 2027</div></div>`}
+function back(r){const {cor}=look(r);return `<div class="c bk" style="--c:${cor}"><div class="top"></div><div class="mid"><div class="t">${esc(TERMOS)}</div>
+ <div class="lg">${ZONES.map((n,i)=>`<div><span>${i+1}</span>${n}</div>`).join('')}</div>
+ <div class="logos"><img src="faf.png"><img src="alpreto.webp" style="height:7mm"><img src="f100black.webp"></div></div>
+ <div class="ft">${esc(clubs[r.clube]?.nome||r.clube)} · Alagoano 2027</div></div>`}
+function render(){const f=$('fc').value,s=$('fs').value,v=$('fv').checked;
+ const list=rows.filter(r=>r.status===s&&(!f||r.clube===f));
+ $('list').innerHTML=list.map(r=>front(r)+(v?back(r):'')).join('')||'<p style="color:#fff;font-family:sans-serif">Nenhuma credencial neste filtro.</p>';
+ $('msg').textContent=`${list.length} credenciais · ${list.length*(v?2:1)} páginas`}
+(async()=>{const {data:{session}}=await sb.auth.getSession();if(!session){$('msg').innerHTML='Entre primeiro no <a href="admin.html" style="color:#00ff88">painel</a>.';return}
+ const [c,r]=await Promise.all([sb.from('clubes').select('*').order('nome'),sb.from('credenciados').select('*').neq('status','recusado').order('created_at')]);
+ clubs=Object.fromEntries((c.data||[]).map(x=>[x.slug,x]));rows=r.data||[];
+ const n={};rows.forEach(x=>{n[x.clube]=(n[x.clube]||0)+1;codes[x.id]=`AL27-${x.clube.toUpperCase()}-${String(n[x.clube]).padStart(3,'0')}`});
+ $('fc').insertAdjacentHTML('beforeend',Object.values(clubs).map(x=>`<option value="${esc(x.slug)}">${esc(x.nome)}</option>`).join(''));
+ $('fc').value=new URLSearchParams(location.search).get('clube')||'';
+ const paths=rows.map(x=>x.foto_path).filter(Boolean);for(let i=0;i<paths.length;i+=100){const {data}=await sb.storage.from(C.BUCKET).createSignedUrls(paths.slice(i,i+100),3600);(data||[]).forEach(d=>{if(d.signedUrl)urls[d.path]=d.signedUrl})}
+ render()})();
+$('fc').onchange=$('fs').onchange=$('fv').onchange=render;}
+</script></body></html>

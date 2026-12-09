@@ -32,7 +32,7 @@
     <div class="panel scroll" style="margin:8px 0 28px"><table><thead><tr><th>Clube</th><th>Vagas</th><th>Motivo</th><th>Contato</th><th>Data</th><th>Status</th></tr></thead><tbody id="ped"></tbody></table></div>
     <div class="actions" style="margin:0 0 8px"><h2 style="margin:0;flex:1">Credenciados</h2>
       <select id="fc"><option value="">Todos os clubes</option></select>
-      <button class="btn" id="apr">Aprovar pendentes</button><button class="btn alt" id="csv">Baixar CSV</button><button class="btn alt" id="out">Sair</button></div>
+      <button class="btn" id="apr">Aprovar pendentes</button><button class="btn alt" onclick="open('previa.html?clube='+document.getElementById('fc').value)">Gerar crachás</button><button class="btn alt" id="csv">Baixar CSV</button><button class="btn alt" id="out">Sair</button></div>
     <div class="panel scroll"><table><thead><tr><th>Escudo</th><th>Clube</th><th>Foto</th><th>Nome</th><th>Função</th><th>Enviado</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
   </section>
 </div></main>
