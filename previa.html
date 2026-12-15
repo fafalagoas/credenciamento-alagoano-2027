@@ -50,7 +50,7 @@ const look=r=>r.clube==='faf'?{cor:'#00ff88',zs:9}:{cor:'#ffd21f',zs:4};
 function front(r){const {cor,zs}=look(r),faf=r.clube==='faf',code=codes[r.id];
  const z=[...Array(9)].map((_,i)=>`<div class="${i<zs?'on':'off'}">${i+1}</div>`).join('');
  return `<div class="c" style="--c:${cor}"><div class="top"><img src="faf.png"><img class="al" src="alagoano-2027-branco.png"></div>
- <div class="mid"><div class="hd"><div class="ph">${urls[r.foto_path]?`<img src="${esc(urls[r.foto_path])}">`:''}</div><div class="who"><div class="tg">${faf?'':`<img class="esc" src="escudo-${esc(r.clube)}.png">`}<span class="cat">${esc(clubs[r.clube]?.nome||r.clube)}</span></div><div class="nm">${esc(r.nome)}</div><div class="vc">${esc(r.funcao)}</div></div></div>
+ <div class="mid"><div class="hd"><div class="ph">${urls[r.foto_path]?`<img src="${esc(urls[r.foto_path])}">`:''}</div><div class="who"><div class="tg"><img class="esc" src="${faf?'faf.png':'escudo-'+esc(r.clube)+'.png'}"><span class="cat">${esc(clubs[r.clube]?.nome||r.clube)}</span></div><div class="nm">${esc(r.nome)}</div><div class="vc">${esc(r.funcao)}</div></div></div>
  <div class="row"><div class="z">${z}</div><div class="q">${qr(code)}<div class="code">${code}</div></div></div></div>
  <div class="ft">Válida para o Alagoano 2027</div></div>`}
 function back(r){const {cor}=look(r);return `<div class="c bk" style="--c:${cor}"><div class="top"></div><div class="mid"><div class="t">${esc(TERMOS)}</div>
