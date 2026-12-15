@@ -59,7 +59,8 @@ async function load(){
   if($('fc').options.length===1)$('fc').insertAdjacentHTML('beforeend',Object.values(clubs).map(x=>`<option value="${esc(x.slug)}">${esc(x.nome)}</option>`).join(''));
   await signed(rows.map(x=>x.foto_path));render();
 }
-const ZN=[1,2,3,4,5,6,7,8,9],zdef=r=>r.clube==='faf'?ZN:[1,2,3,4];
+const zpad=r=>{if(r.clube==='faf')return [1,2,3,4,5,6,7,8,9];const f=(r.funcao||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return /vice|diretor/.test(f)?[1,2,3,4,5]:/presidente/.test(f)?[1,2,3,4,5,6,7,8,9]:[1,2,3,4]};
+const ZN=[1,2,3,4,5,6,7,8,9],zdef=zpad;
 const zcell=r=>{const z=r.zonas||zdef(r);return '<span class="zn">'+ZN.map(i=>`<button type="button" data-z="${i}" data-id="${esc(r.id)}" class="${z.includes(i)?'on':''}">${i}</button>`).join('')+'</span>'};
 function render(){
   const ok=r=>r.status!=='recusado';
