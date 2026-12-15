@@ -65,12 +65,16 @@ function render(){
     +Object.values(clubs).map(c=>`<div><b style="font-size:18px">${rows.filter(r=>r.clube===c.slug&&ok(r)).length}/${c.limite}</b>${esc(c.nome)}</div>`).join('');
   $('ped').innerHTML=peds.length?peds.map(p=>`<tr><td>${esc(clubs[p.clube]?.nome||p.clube)}</td><td>${p.quantidade}</td><td>${esc(p.motivo)}</td><td>${esc(p.responsavel)}<br><small>${esc(p.contato)}</small></td><td>${dt(p.created_at)}</td><td>${sel('pedidos_extra',p.id,p.status)}</td></tr>`).join(''):'<tr><td colspan="6">Nenhum pedido.</td></tr>';
   const f=$('fc').value,list=rows.filter(r=>!f||r.clube===f);
-  $('rows').innerHTML=list.length?list.map(r=>`<tr><td><img class="cr" src="${r.clube==='faf'?'faf.png':'escudo-'+esc(r.clube)+'.png'}" alt=""></td><td>${esc(clubs[r.clube]?.nome||r.clube)}</td><td>${urls[r.foto_path]?`<a href="${esc(urls[r.foto_path])}" target="_blank" rel="noopener"><img src="${esc(urls[r.foto_path])}" alt=""></a>`:''}</td><td>${esc(r.nome)}</td><td>${esc(r.funcao)}</td><td>${dt(r.created_at)}</td><td>${sel('credenciados',r.id,r.status)}</td></tr>`).join(''):'<tr><td colspan="7">Nenhum credenciado.</td></tr>';
+  $('rows').innerHTML=list.length?list.map(r=>`<tr><td><img class="cr" src="${r.clube==='faf'?'faf.png':'escudo-'+esc(r.clube)+'.png'}" alt=""></td><td>${esc(clubs[r.clube]?.nome||r.clube)}</td><td>${urls[r.foto_path]?`<a href="${esc(urls[r.foto_path])}" target="_blank" rel="noopener"><img src="${esc(urls[r.foto_path])}" alt=""></a>`:''}</td><td contenteditable data-f="nome" data-id="${esc(r.id)}" title="Clique para editar">${esc(r.nome)}</td><td contenteditable data-f="funcao" data-id="${esc(r.id)}" title="Clique para editar">${esc(r.funcao)}</td><td>${dt(r.created_at)}</td><td>${sel('credenciados',r.id,r.status)}</td></tr>`).join(''):'<tr><td colspan="7">Nenhum credenciado.</td></tr>';
 }
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset.t)return;
   const {error}=await sb.from(t.dataset.t).update({status:t.value}).eq('id',t.dataset.id);
   if(error)alert('Não foi possível salvar: '+error.message);load();});
 $('apr').onclick=async()=>{const f=$('fc').value,ids=rows.filter(r=>r.status==='pendente'&&(!f||r.clube===f)).map(r=>r.id);if(!ids.length)return alert('Nenhum pendente neste filtro.');if(!confirm(`Aprovar ${ids.length} credenciais pendentes${f?' de '+clubs[f].nome:' de todos os clubes'}?`))return;const {error}=await sb.from('credenciados').update({status:'aprovado'}).in('id',ids);if(error)alert('Não foi possível aprovar: '+error.message);load()};
+document.addEventListener('keydown',e=>{if(e.target.dataset?.f&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
+document.addEventListener('focusout',async e=>{const t=e.target,f=t.dataset?.f;if(!f)return;const r=rows.find(x=>x.id===t.dataset.id),v=t.textContent.replace(/\s+/g,' ').trim();if(!r||v===r[f])return;
+  if(v.length<2||v.length>80){t.textContent=r[f];return alert('Use entre 2 e 80 caracteres.')}
+  const {error}=await sb.from('credenciados').update({[f]:v}).eq('id',r.id);if(error){t.textContent=r[f];alert('Não foi possível salvar: '+error.message)}else{r[f]=v;t.style.background='#00ff8840';setTimeout(()=>t.style.background='',800)}});
 $('fc').onchange=render;
 $('csv').onclick=()=>{
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,f=$('fc').value;
@@ -111,5 +115,6 @@ $('cropS').onclick=async()=>{if(!img)return;const o=document.createElement('canv
  $('cropS').textContent='Salvar';if(error)return alert('Não foi possível salvar: '+error.message);$('cropM').hidden=true;location.reload()};}
 </script>
 <style>#cropM[hidden]{display:none!important}#rows td:nth-child(3){cursor:pointer;min-width:48px}#rows td:nth-child(3):empty::after{content:'+ foto';color:#888;font-size:12px}</style>
+<style>td[contenteditable]{cursor:text}td[contenteditable]:hover,td[contenteditable]:focus{outline:1px dashed #00a862;outline-offset:-2px}</style>
 </body>
 </html>
