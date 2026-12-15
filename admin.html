@@ -33,7 +33,7 @@
     <div class="actions" style="margin:0 0 8px"><h2 style="margin:0;flex:1">Credenciados</h2>
       <select id="fc"><option value="">Todos os clubes</option></select>
       <button class="btn" id="apr">Aprovar pendentes</button><button class="btn alt" onclick="window.open('previa.html?clube='+document.getElementById('fc').value)">Gerar crachás</button><button class="btn alt" id="csv">Baixar CSV</button><button class="btn alt" id="out">Sair</button></div>
-    <div class="panel scroll"><table><thead><tr><th>Escudo</th><th>Clube</th><th>Foto</th><th>Nome</th><th>Função</th><th>Enviado</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="panel scroll"><table><thead><tr><th>Escudo</th><th>Clube</th><th>Foto</th><th>Nome</th><th>Função</th><th>Enviado</th><th>Zonas</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
   </section>
 </div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -59,13 +59,15 @@ async function load(){
   if($('fc').options.length===1)$('fc').insertAdjacentHTML('beforeend',Object.values(clubs).map(x=>`<option value="${esc(x.slug)}">${esc(x.nome)}</option>`).join(''));
   await signed(rows.map(x=>x.foto_path));render();
 }
+const ZN=[1,2,3,4,5,6,7,8,9],zdef=r=>r.clube==='faf'?ZN:[1,2,3,4];
+const zcell=r=>{const z=r.zonas||zdef(r);return '<span class="zn">'+ZN.map(i=>`<button type="button" data-z="${i}" data-id="${esc(r.id)}" class="${z.includes(i)?'on':''}">${i}</button>`).join('')+'</span>'};
 function render(){
   const ok=r=>r.status!=='recusado';
   $('stats').innerHTML=[['Credenciados',rows.length],['Pendentes',rows.filter(r=>r.status==='pendente').length],['Aprovados',rows.filter(r=>r.status==='aprovado').length],['Pedidos extras abertos',peds.filter(p=>p.status==='pendente').length]].map(([l,v])=>`<div><b>${v}</b>${l}</div>`).join('')
     +Object.values(clubs).map(c=>`<div><b style="font-size:18px">${rows.filter(r=>r.clube===c.slug&&ok(r)).length}/${c.limite}</b>${esc(c.nome)}</div>`).join('');
   $('ped').innerHTML=peds.length?peds.map(p=>`<tr><td>${esc(clubs[p.clube]?.nome||p.clube)}</td><td>${p.quantidade}</td><td>${esc(p.motivo)}</td><td>${esc(p.responsavel)}<br><small>${esc(p.contato)}</small></td><td>${dt(p.created_at)}</td><td>${sel('pedidos_extra',p.id,p.status)}</td></tr>`).join(''):'<tr><td colspan="6">Nenhum pedido.</td></tr>';
   const f=$('fc').value,list=rows.filter(r=>!f||r.clube===f);
-  $('rows').innerHTML=list.length?list.map(r=>`<tr><td><img class="cr" src="${r.clube==='faf'?'faf.png':'escudo-'+esc(r.clube)+'.png'}" alt=""></td><td>${esc(clubs[r.clube]?.nome||r.clube)}</td><td>${urls[r.foto_path]?`<a href="${esc(urls[r.foto_path])}" target="_blank" rel="noopener"><img src="${esc(urls[r.foto_path])}" alt=""></a>`:''}</td><td contenteditable data-f="nome" data-id="${esc(r.id)}" title="Clique para editar">${esc(r.nome)}</td><td contenteditable data-f="funcao" data-id="${esc(r.id)}" title="Clique para editar">${esc(r.funcao)}</td><td>${dt(r.created_at)}</td><td>${sel('credenciados',r.id,r.status)}</td></tr>`).join(''):'<tr><td colspan="7">Nenhum credenciado.</td></tr>';
+  $('rows').innerHTML=list.length?list.map(r=>`<tr><td><img class="cr" src="${r.clube==='faf'?'faf.png':'escudo-'+esc(r.clube)+'.png'}" alt=""></td><td>${esc(clubs[r.clube]?.nome||r.clube)}</td><td>${urls[r.foto_path]?`<a href="${esc(urls[r.foto_path])}" target="_blank" rel="noopener"><img src="${esc(urls[r.foto_path])}" alt=""></a>`:''}</td><td contenteditable data-f="nome" data-id="${esc(r.id)}" title="Clique para editar">${esc(r.nome)}</td><td contenteditable data-f="funcao" data-id="${esc(r.id)}" title="Clique para editar">${esc(r.funcao)}</td><td>${dt(r.created_at)}</td><td>${zcell(r)}</td><td>${sel('credenciados',r.id,r.status)}</td></tr>`).join(''):'<tr><td colspan="8">Nenhum credenciado.</td></tr>';
 }
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset.t)return;
   const {error}=await sb.from(t.dataset.t).update({status:t.value}).eq('id',t.dataset.id);
@@ -75,6 +77,8 @@ document.addEventListener('keydown',e=>{if(e.target.dataset?.f&&e.key==='Enter')
 document.addEventListener('focusout',async e=>{const t=e.target,f=t.dataset?.f;if(!f)return;const r=rows.find(x=>x.id===t.dataset.id),v=t.textContent.replace(/\s+/g,' ').trim();if(!r||v===r[f])return;
   if(v.length<2||v.length>80){t.textContent=r[f];return alert('Use entre 2 e 80 caracteres.')}
   const {error}=await sb.from('credenciados').update({[f]:v}).eq('id',r.id);if(error){t.textContent=r[f];alert('Não foi possível salvar: '+error.message)}else{r[f]=v;t.style.background='#00ff8840';setTimeout(()=>t.style.background='',800)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-z]');if(!b)return;const r=rows.find(x=>x.id===b.dataset.id);if(!r)return;const i=+b.dataset.z,z0=r.zonas||zdef(r),z=z0.includes(i)?z0.filter(x=>x!==i):[...z0,i].sort((p,q)=>p-q);
+  b.disabled=true;const {error}=await sb.from('credenciados').update({zonas:z}).eq('id',r.id);b.disabled=false;if(error)return alert('Não foi possível salvar: '+error.message);r.zonas=z;b.classList.toggle('on',z.includes(i))});
 $('fc').onchange=render;
 $('csv').onclick=()=>{
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,f=$('fc').value;
@@ -116,5 +120,6 @@ $('cropS').onclick=async()=>{if(!img)return;const o=document.createElement('canv
 </script>
 <style>#cropM[hidden]{display:none!important}#rows td:nth-child(3){cursor:pointer;min-width:48px}#rows td:nth-child(3):empty::after{content:'+ foto';color:#888;font-size:12px}</style>
 <style>td[contenteditable]{cursor:text}td[contenteditable]:hover,td[contenteditable]:focus{outline:1px dashed #00a862;outline-offset:-2px}</style>
+<style>.zn{display:inline-grid;grid-template-columns:repeat(3,20px);gap:2px}.zn button{width:20px;height:20px;padding:0;font:700 11px sans-serif;border:1px solid #031b2640;background:#fff;color:#031b2660;border-radius:3px;cursor:pointer}.zn button.on{background:#031b26;color:#00ff88;border-color:#031b26}</style>
 </body>
 </html>
