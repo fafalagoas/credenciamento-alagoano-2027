@@ -64,20 +64,26 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const people=[];let usage={usados:0,limite:10};
 
+const KEY='faf-rascunho';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({clube:$('clube').value,resp:$('resp').value,contato:$('contato').value,people:people.map(p=>({nome:p.nome,funcao:p.funcao}))}))}catch{}}
+let draft=null;try{draft=JSON.parse(localStorage.getItem(KEY))}catch{}
 function addPerson(){people.push({nome:'',funcao:'',file:null,url:''});draw()}
 function draw(){
   $('people').innerHTML=people.map((p,i)=>`<div class="person"><div class="thumb" style="background-image:${p.url?`url(${p.url})`:'none'}"></div>
   <div><label for="n${i}">Nome</label><input type="text" id="n${i}" maxlength="80" data-k="nome" data-i="${i}" value="${esc(p.nome)}"></div>
   <div class="fn"><label for="f${i}">Função</label><input type="text" id="f${i}" maxlength="80" data-k="funcao" data-i="${i}" value="${esc(p.funcao)}" placeholder="Ex.: Assessor de imprensa"></div>
   <div style="display:flex;gap:4px;align-items:center"><span class="pick">Foto<input type="file" accept="image/*,.heic,.heif" data-foto="${i}"></span>${people.length>1?`<button type="button" class="x" data-del="${i}" aria-label="Remover pessoa">×</button>`:''}</div></div>`).join('');
-  preview();
+  preview();save();
 }
+$('form').addEventListener('input',save);
 $('people').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){people[+t.dataset.i][t.dataset.k]=t.value;preview()}});
-$('people').addEventListener('change',e=>{const t=e.target;if(t.dataset.foto!=null&&t.files[0]){const p=people[+t.dataset.foto];p.file=t.files[0];p.url=URL.createObjectURL(p.file);draw()}});
+$('people').addEventListener('change',async e=>{const t=e.target;const f=t.files?.[0];if(t.dataset.foto==null||!f)return;const p=people[+t.dataset.foto];
+  try{p.file=new File([await f.arrayBuffer()],f.name,{type:f.type})}catch{return say(`Não foi possível ler a foto de ${p.nome||'esta pessoa'}. Escolha de novo.`,1)}
+  p.url=URL.createObjectURL(p.file);draw()});
 $('people').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){people.splice(+d,1);draw()}});
 $('add').onclick=addPerson;
 let clubs=[];
-sb.from('clubes').select('slug,nome').order('nome').then(({data})=>{clubs=data||[];$('clube').insertAdjacentHTML('beforeend',clubs.map(c=>`<option value="${esc(c.slug)}">${esc(c.nome)}</option>`).join(''))});
+sb.from('clubes').select('slug,nome').order('nome').then(({data})=>{clubs=data||[];$('clube').insertAdjacentHTML('beforeend',clubs.map(c=>`<option value="${esc(c.slug)}">${esc(c.nome)}</option>`).join(''));if(draft?.clube){$('clube').value=draft.clube;loadUsage();preview()}});
 const clubName=()=>clubs.find(c=>c.slug===$('clube').value)?.nome||'';
 async function loadUsage(){
   const slug=$('clube').value;$('quota').hidden=!slug;
@@ -123,18 +129,17 @@ $('form').onsubmit=async e=>{
   if(usage.usados+list.length>usage.limite)return say(`Vocês têm ${Math.max(0,usage.limite-usage.usados)} vaga(s) livre(s). Remova pessoas ou solicite mais vagas.`,1);
   const bad=list.find(p=>!p.funcao.trim()||!p.file);if(bad)return say(`Falta ${!bad.funcao.trim()?'a função':'a foto'} de ${bad.nome}.`,1);
   $('send').disabled=true;
-  let sent=0;
   try{
     for(let i=0;i<list.length;i++){const p=list[i];say(`Enviando ${i+1} de ${list.length}…`);
-      const foto_path=await up(await shrink(p.file),'fotos');
+      const foto_path=await up(await shrink(p.file).catch(err=>{throw new Error(`foto de ${p.nome.trim()}: ${err.message.replace(/\.$/,'')}`)}),'fotos');
       const {error}=await sb.from('credenciados').insert({clube,responsavel:$('resp').value.trim(),contato:$('contato').value.trim(),nome:p.nome.trim(),funcao:p.funcao.trim(),foto_path});
-      if(error)throw new Error(String(error.message).startsWith('LIMITE')?error.message.replace('LIMITE: ',''):error.message);
-      usage.usados++;people.splice(people.indexOf(p),1);sent++;} // enviados saem da lista: tentar de novo não duplica
+      usage.usados++;
+      if(error)throw new Error(String(error.message).startsWith('LIMITE')?error.message.replace('LIMITE: ',''):error.message);}
     people.length=0;addPerson();loadUsage();say(`Pronto: ${list.length} credenciado(s) enviado(s). A FAF vai conferir e aprovar.`);
-  }catch(err){if(!people.length)addPerson();else draw();loadUsage();say((sent?`${sent} enviado(s) com sucesso. `:'')+'Não foi possível enviar: '+(err?.message||'erro')+'. Corrija e clique em enviar de novo — só quem ficou na lista será enviado.',1)}
+  }catch(err){loadUsage();say('Não foi possível enviar: '+(err?.message||'erro')+'. Tente de novo.',1)}
   $('send').disabled=false;
 };
-addPerson();
+if(draft?.people?.some(p=>p.nome)){$('resp').value=draft.resp||'';$('contato').value=draft.contato||'';draft.people.forEach(p=>people.push({nome:p.nome||'',funcao:p.funcao||'',file:null,url:''}));draw();say('Recuperamos os nomes e funções que você tinha digitado. Escolha as fotos de novo.',1)}else addPerson();
 }
 </script>
 </body>
