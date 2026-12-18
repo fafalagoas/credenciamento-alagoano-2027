@@ -123,14 +123,15 @@ $('form').onsubmit=async e=>{
   if(usage.usados+list.length>usage.limite)return say(`Vocês têm ${Math.max(0,usage.limite-usage.usados)} vaga(s) livre(s). Remova pessoas ou solicite mais vagas.`,1);
   const bad=list.find(p=>!p.funcao.trim()||!p.file);if(bad)return say(`Falta ${!bad.funcao.trim()?'a função':'a foto'} de ${bad.nome}.`,1);
   $('send').disabled=true;
+  let sent=0;
   try{
     for(let i=0;i<list.length;i++){const p=list[i];say(`Enviando ${i+1} de ${list.length}…`);
       const foto_path=await up(await shrink(p.file),'fotos');
       const {error}=await sb.from('credenciados').insert({clube,responsavel:$('resp').value.trim(),contato:$('contato').value.trim(),nome:p.nome.trim(),funcao:p.funcao.trim(),foto_path});
-      usage.usados++;
-      if(error)throw new Error(String(error.message).startsWith('LIMITE')?error.message.replace('LIMITE: ',''):error.message);}
+      if(error)throw new Error(String(error.message).startsWith('LIMITE')?error.message.replace('LIMITE: ',''):error.message);
+      usage.usados++;people.splice(people.indexOf(p),1);sent++;} // enviados saem da lista: tentar de novo não duplica
     people.length=0;addPerson();loadUsage();say(`Pronto: ${list.length} credenciado(s) enviado(s). A FAF vai conferir e aprovar.`);
-  }catch(err){loadUsage();say('Não foi possível enviar: '+(err?.message||'erro')+'. Tente de novo.',1)}
+  }catch(err){if(!people.length)addPerson();else draw();loadUsage();say((sent?`${sent} enviado(s) com sucesso. `:'')+'Não foi possível enviar: '+(err?.message||'erro')+'. Corrija e clique em enviar de novo — só quem ficou na lista será enviado.',1)}
   $('send').disabled=false;
 };
 addPerson();
