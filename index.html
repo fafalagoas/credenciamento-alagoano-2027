@@ -69,7 +69,7 @@ function draw(){
   $('people').innerHTML=people.map((p,i)=>`<div class="person"><div class="thumb" style="background-image:${p.url?`url(${p.url})`:'none'}"></div>
   <div><label for="n${i}">Nome</label><input type="text" id="n${i}" maxlength="80" data-k="nome" data-i="${i}" value="${esc(p.nome)}"></div>
   <div class="fn"><label for="f${i}">Função</label><input type="text" id="f${i}" maxlength="80" data-k="funcao" data-i="${i}" value="${esc(p.funcao)}" placeholder="Ex.: Assessor de imprensa"></div>
-  <div style="display:flex;gap:4px;align-items:center"><span class="pick">Foto<input type="file" accept="image/*" data-foto="${i}"></span>${people.length>1?`<button type="button" class="x" data-del="${i}" aria-label="Remover pessoa">×</button>`:''}</div></div>`).join('');
+  <div style="display:flex;gap:4px;align-items:center"><span class="pick">Foto<input type="file" accept="image/jpeg,image/png,image/webp" data-foto="${i}"></span>${people.length>1?`<button type="button" class="x" data-del="${i}" aria-label="Remover pessoa">×</button>`:''}</div></div>`).join('');
   preview();
 }
 $('people').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){people[+t.dataset.i][t.dataset.k]=t.value;preview()}});

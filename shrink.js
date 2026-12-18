@@ -8,7 +8,7 @@ window.shrink=function(file,max=900){
       const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
       c.toBlob(b=>b?ok(b):no(new Error('Não foi possível converter a imagem.')),'image/jpeg',.86);
     };
-    im.onerror=()=>no(new Error('Arquivo de imagem inválido.'));
+    im.onerror=()=>no(new Error('Formato de foto não aceito (ex.: HEIC do iPhone). Envie a foto em JPG ou PNG — um print da foto também funciona.'));
     im.src=URL.createObjectURL(file);
   });
 };
